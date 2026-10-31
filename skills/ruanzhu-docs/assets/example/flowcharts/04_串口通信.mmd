@@ -1,0 +1,37 @@
+---
+config:
+  theme: base
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"
+  themeVariables:
+    fontSize: 14px
+    primaryColor: "#ffffff"
+    primaryTextColor: "#1a1a1a"
+    primaryBorderColor: "#333333"
+    lineColor: "#3a3a3a"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    useMaxWidth: false
+    curve: basis
+    nodeSpacing: 30
+    rankSpacing: 36
+    padding: 12
+---
+%% 图 04 串口通信（主要代码依据：app/uart_proto.c 的 uart_task()、proto_handle()）
+flowchart TB
+  A(["uart_task()"])
+  B{"接收缓冲有数据？"}
+  C["逐字节送入拆帧状态机"]
+  D{"完整帧且校验和正确？"}
+  E["proto_handle() 按命令字处理<br/>0x01 读温度、0x02 设定温度<br/>发送应答帧"]
+  Z(["返回"])
+  A --> B
+  B -->|否| Z
+  B -->|是| C --> D
+  D -->|否| B
+  D -->|是| E --> B
+  class A,Z term
+  class C,E proc
+  class B,D dec
+  classDef term fill:#e8ecf0,stroke:#333,stroke-width:1.2px,color:#111
+  classDef proc fill:#ffffff,stroke:#333,stroke-width:1px,color:#111
+  classDef dec fill:#fcf8ec,stroke:#333,stroke-width:1px,color:#111

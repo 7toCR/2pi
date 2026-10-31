@@ -8,5 +8,10 @@
     "source": "github.com/7toCR/paper2patent (skills/paper2patent)",
     "digest": "329ff21f27e35b2e",
     "syncedAt": "2026-10-14"
+  },
+  "ruanzhu-docs": {
+    "source": "ruanzhu-docs skill (软著材料, maintained by the 2pi author)",
+    "digest": "37e18a2b9f30df80",
+    "syncedAt": "2026-10-31"
   }
 }

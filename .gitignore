@@ -4,8 +4,11 @@ dist/
 *.tgz
 *.tsbuildinfo
 
-# Local development work, caches, and test reports (npm run test:package uses .work/)
+# Local development work, isolated installs, npm caches, and test reports.
+# npm run test:package stores tarballs and installation prefixes under .work/.
 .work/
+/.npm/
+/.npm-cache/
 /.cache/
 /coverage/
 /.nyc_output/
@@ -53,6 +56,7 @@ __pycache__/
 /notes/
 /paper/
 /patent/
+/ruanzhu/
 /research/
 
 # Local reference checkouts and learning notes (runtime skills are in skills/)

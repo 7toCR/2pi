@@ -16,6 +16,7 @@ import type { CoreState } from "./state.ts";
 
 const RISKY_COMMANDS: Array<[RegExp, string]> = [
 	[/\bgit\s+(push|reset\s+--hard|clean\s+-[a-z]*f|commit|filter-branch|rebase)\b/i, "改写或推送 git 历史（草稿与论文不应进入 git）"],
+	[/\bgit\s+(?:-C\s+\S+\s+)?(checkout|switch|stash|restore)\b/i, "切换分支或丢弃工作区改动（用户的仓库与源代码只读）"],
 	[/\b(curl|wget)\b[^|;&]*(\s-F\b|\s--form\b|\s-T\b|--upload-file|--data-binary\s+@|-d\s+@)/i, "上传本地文件（论文可能尚未公开）"],
 	[/\b(scp|sftp|rsync)\b[^|;&]*\S+:/i, "向远程主机复制文件"],
 	[/\b(curl|wget|iwr|invoke-webrequest)\b[^|;&]*\|\s*(sh|bash|zsh|iex|invoke-expression|python)\b/i, "下载并直接执行脚本"],
@@ -96,6 +97,8 @@ export interface WriteContext {
 	materials: string;
 	/** Files and folders the agent's drafts live in. */
 	agentAreas: string[];
+	/** Files and folders the project only reads (e.g. a 软著's source code). */
+	readOnlyAreas?: string[];
 	/** The agent changed this file in an earlier turn (from the change sets). */
 	touchedBefore: (path: string) => boolean;
 }
@@ -119,6 +122,9 @@ export function writeDecision(target: string, context: WriteContext): WriteDecis
 	}
 	if (core.readOnlyRoots.some((root) => isInside(target, root))) {
 		return { action: "confirm", reason: `该路径是只读的（论文原件、知识库或 agent 自身）：${target}` };
+	}
+	if (context.readOnlyAreas?.some((area) => isInside(target, area))) {
+		return { action: "confirm", reason: `该路径在项目卡登记的源代码中，只读：${target}。派生文件请写到 ruanzhu/ 或 .2pi/scratch/。` };
 	}
 	if (!isInside(target, cwd) && !isInside(target, tmpdir())) {
 		return { action: "confirm", reason: `该路径在工作目录之外：${target}` };

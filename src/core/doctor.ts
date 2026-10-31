@@ -29,7 +29,7 @@ export interface DoctorOptions {
 	signal?: AbortSignal;
 }
 
-export const GROUP_ORDER = ["模型与环境", "本项目", "文献检索", "专利检索", "论文排版", "专利文件"];
+export const GROUP_ORDER = ["模型与环境", "本项目", "文献检索", "专利检索", "论文排版", "专利文件", "软著材料"];
 
 /** TWOPI_OFFLINE=1: the online checks are skipped, as pi skips its own network use. */
 export function offline(): boolean {

@@ -16,8 +16,8 @@ export interface GateReport {
  * tools, what it adds to the prompt, and what must be verified before the agent delivers.
  */
 export interface Pack {
-	/** Matches the project card's type ("paper", "patent"); auxiliary packs have their own id. */
-	id: "paper" | "patent" | "research";
+	/** Matches the project card's type ("paper", "patent", "ruanzhu"); auxiliary packs have their own id. */
+	id: "paper" | "patent" | "ruanzhu" | "research";
 	/** One line for the model and the user, e.g. "论文 → 中国发明专利申请初稿". */
 	title: string;
 	skill: SkillKnowledge;
@@ -37,6 +37,11 @@ export interface Pack {
 	 * be the author's original, so changing it needs the user's confirmation.
 	 */
 	agentAreas(cwd: string): string[];
+	/**
+	 * Files and folders the project only reads (e.g. the source code a 软著 is written from):
+	 * writing there needs the user's confirmation, even for new files.
+	 */
+	readOnlyAreas?(cwd: string): string[];
 	/** Prompt text beyond the skill: tool mapping, file layout, delivery message. */
 	guide(cwd: string): string;
 	/** Lines for the dynamic <project_state> section. */

@@ -32,6 +32,7 @@ import { registerPlanTool } from "./core/tools/update-plan.ts";
 import { createPaperPack } from "./packs/paper/index.ts";
 import { createPatentPack } from "./packs/patent/index.ts";
 import { createResearchPack } from "./packs/research/index.ts";
+import { createRuanzhuPack } from "./packs/ruanzhu/index.ts";
 import { retryBudget } from "./ui/defaults.ts";
 import { installUi } from "./ui/index.ts";
 import type { Pack } from "./packs/types.ts";
@@ -47,7 +48,7 @@ export interface TwoPiOptions {
 
 /** Every pack 2pi ships. */
 export function defaultPacks(): Pack[] {
-	return [createPaperPack(), createPatentPack(), createResearchPack()];
+	return [createPaperPack(), createPatentPack(), createRuanzhuPack(), createResearchPack()];
 }
 
 /**
@@ -153,6 +154,7 @@ export function createTwoPiExtension(options: TwoPiOptions = {}): ExtensionFacto
 					...(card.path ? [join(cwd, "notes")] : []),
 					...packs.flatMap((pack) => pack.agentAreas(cwd)),
 				],
+				readOnlyAreas: packs.flatMap((pack) => pack.readOnlyAreas?.(cwd) ?? []),
 				touchedBefore: (path) => {
 					const changes = getHistory(cwd).changes.list().filter((change) => !change.prompt.startsWith("/undo"));
 					return changes.some((change) =>

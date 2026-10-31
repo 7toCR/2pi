@@ -65,11 +65,18 @@ export const STAGES: StageSpec[] = [
 	{ key: "patent_check", label: "形式检查", domains: ["patent"], group: "patent" },
 	{ key: "patent_build", label: "生成文件", domains: ["patent"], group: "patent" },
 	{ key: "review", label: "核对渲染", domains: ["patent"], group: "patent" },
+	{ key: "rz_facts", label: "事实表", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_flow", label: "流程图", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_doc", label: "说明书", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_source", label: "源代码文档", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_card", label: "采集卡", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_check", label: "形式检查", domains: ["ruanzhu"], group: "ruanzhu" },
+	{ key: "rz_review", label: "核对渲染", domains: ["ruanzhu"], group: "ruanzhu" },
 	{ key: "gate", label: "交付前检查", domains: ["*"] },
 	{ key: "report", label: "修改说明" },
 ];
 
-const GROUPS: Record<string, string> = { paper: "论文", patent: "专利" };
+const GROUPS: Record<string, string> = { paper: "论文", patent: "专利", ruanzhu: "软著" };
 const GROUP_OF = new Map(STAGES.flatMap((stage) => (stage.group ? [[stage.key, stage.group] as const] : [])));
 
 export const USER = "user";
@@ -110,16 +117,31 @@ export function nodeForTool(toolName: string, args: Record<string, unknown>): st
 			return "patent_check";
 		case "patent_build":
 			return "patent_build";
+		case "ruanzhu_flowcharts":
+			return "rz_flow";
+		case "ruanzhu_build":
+			return "rz_doc";
+		case "ruanzhu_source":
+			return "rz_source";
+		case "ruanzhu_card":
+			return "rz_card";
+		case "ruanzhu_check":
+			return "rz_check";
 		case "pdf_preview":
-			return "review";
+			return /(^|\/)ruanzhu\//.test(str(args.pdf)) ? "rz_review" : "review";
 		case "report_changes":
 		case "redline":
 			return "report";
 		case "read":
 			// Looking at rendered drawings is reviewing; reading materials while writing is not a new ingest.
-			return IMAGE.test(path) ? "review" : undefined;
+			if (!IMAGE.test(path)) return undefined;
+			return /(^|\/)ruanzhu\//.test(path) ? "rz_review" : "review";
 		case "write":
 		case "edit":
+			if (/(^|\/)ruanzhu\/facts\.md$/.test(path)) return "rz_facts";
+			if (/(^|\/)ruanzhu\/.*\.mmd$/.test(path)) return "rz_flow";
+			if (/(^|\/)ruanzhu\/[^/]*\.py$/.test(path)) return "rz_doc";
+			if (/(^|\/)ruanzhu\/[^/]*card[^/]*\.json$/i.test(path)) return "rz_card";
 			if (/(^|\/)patent(\/|[^/]*\.json$)/i.test(path)) return "patent_draft";
 			if (/\.(tex|bib|cls|sty)$/i.test(path) || /(^|\/)(paper\/|PAPER\.md$)/.test(path)) return "paper_draft";
 			if (/(^|\/)notes\/evidence\.json$/.test(path)) return "evidence";

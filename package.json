@@ -1,7 +1,7 @@
 {
 	"name": "@7tocr/2pi",
-	"version": "0.0.4",
-	"description": "2pi: a research-writing agent built on pi — research material to paper draft, paper to Chinese invention patent application draft",
+	"version": "0.0.5",
+	"description": "2pi: a research-writing agent built on pi — research material to paper draft, paper to Chinese invention patent application draft, source code to Chinese software copyright (软著) registration materials",
 	"type": "module",
 	"repository": {
 		"type": "git",
@@ -19,6 +19,7 @@
 		"skills/**/references/*.md",
 		"skills/**/scripts/*.py",
 		"skills/**/assets/*",
+		"skills/**/assets/example/**",
 		"skills/**/agents/*.yaml",
 		"skills/SOURCES.json",
 		"templates/**/*",

@@ -28,6 +28,15 @@ const required = [
 		"patent_common.py", "check_patent_draft.py", "generate_patent_drawings.py",
 		"generate_patent_docx.py", "export_patent_pdf.py",
 	].map((name) => `skills/paper2patent/scripts/${name}`),
+	"python/contact_sheet.py",
+	"skills/ruanzhu-docs/SKILL.md",
+	"skills/ruanzhu-docs/assets/template_design.docx",
+	"skills/ruanzhu-docs/assets/template_info_card.docx",
+	"skills/ruanzhu-docs/assets/example/content.py",
+	...[
+		"rz_common.py", "check_ruanzhu.py", "mmd_check.py", "build_docx.py", "like_ref.py", "toc_pages.py",
+		"source_code_docx.py", "fill_info_card.py", "docx_to_content.py", "doc_replace.py",
+	].map((name) => `skills/ruanzhu-docs/scripts/${name}`),
 	...["article", "elsarticle", "ieeetran"].map((name) => `templates/paper/latex/${name}/main.tex`),
 ];
 for (const path of required) accessSync(join(root, path), constants.R_OK);

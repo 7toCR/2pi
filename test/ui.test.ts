@@ -10,6 +10,8 @@ import { applyUiDefaults, retryBudget } from "../src/ui/defaults.ts";
 import { gateHeadline } from "../src/ui/gate-message.ts";
 import { compactRenderers } from "../src/ui/tool-rows.ts";
 
+const testCwd = join(tmpdir(), "2pi-ui-demo");
+
 const plainTheme = {
 	fg: (_color: string, text: string) => text,
 	bg: (_color: string, text: string) => text,
@@ -24,7 +26,7 @@ function row(tool: string, args: Record<string, unknown>, result: { content: { t
 		invalidate() {},
 		lastComponent: undefined,
 		state: {},
-		cwd: "D:/work/demo",
+		cwd: testCwd,
 		executionStarted: true,
 		argsComplete: true,
 		isPartial: false,
@@ -43,7 +45,7 @@ function row(tool: string, args: Record<string, unknown>, result: { content: { t
 describe("compact tool rows", () => {
 	test("a call is one line: mark, verb, target, outcome, duration", () => {
 		const text = Array.from({ length: 42 }, (_, i) => `line ${i}`).join("\n");
-		assert.deepEqual(row("read", { path: "D:/work/demo/paper/sections/methods.tex" }, { content: [{ type: "text", text }] }), [
+		assert.deepEqual(row("read", { path: join(testCwd, "paper", "sections", "methods.tex") }, { content: [{ type: "text", text }] }), [
 			" ✓ 读取     paper/sections/methods.tex  42 行 · 4.1s",
 		]);
 		const search = row("lit_search", { query: "adaptive window", source: "openalex" }, { content: [{ type: "text", text: "共 759 条，显示 10 条（已加入调研库）。" }] });
@@ -68,7 +70,7 @@ describe("compact tool rows", () => {
 
 	test("in pi's own tool row the compact renderer replaces the coloured box", () => {
 		initTheme("dark");
-		const definition = createReadToolDefinition("D:/work/demo");
+		const definition = createReadToolDefinition(testCwd);
 		const component = new ToolExecutionComponent(
 			"read",
 			"t1",
@@ -76,7 +78,7 @@ describe("compact tool rows", () => {
 			{ showImages: false },
 			{ ...definition, ...compactRenderers("read", definition as never) } as never,
 			{ requestRender() {} } as never,
-			"D:/work/demo",
+			testCwd,
 		);
 		component.markExecutionStarted();
 		component.setArgsComplete();

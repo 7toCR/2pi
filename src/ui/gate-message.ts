@@ -16,6 +16,12 @@ export function gateHeadline(text: string): { parts: string[]; status: string; b
 	if (compile) parts.push("编译失败");
 	const patent = /检查结果：(\d+) 个错误，(\d+) 个警告/.exec(text);
 	if (patent) parts.push(`专利 ${patent[1]} 错误 ${patent[2]} 警告`);
+	if (/软著：本轮修改后的自动检查/.test(text)) {
+		const totals = [...text.matchAll(/合计：(\d+) 个 ERROR，(\d+) 个 WARN/g)];
+		const errors = totals.reduce((sum, match) => sum + Number(match[1]), 0);
+		const warnings = totals.reduce((sum, match) => sum + Number(match[2]), 0);
+		parts.push(totals.length > 0 ? `软著 ${errors} 错误 ${warnings} 警告` : "软著检查");
+	}
 	const section = (title: RegExp) => {
 		const start = text.search(title);
 		if (start < 0) return 0;

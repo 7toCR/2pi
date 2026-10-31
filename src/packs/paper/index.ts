@@ -110,6 +110,7 @@ export function createPaperPack(skillDir?: string): Pack {
 				const notOurs = [
 					join(ctx.cwd, STATE_DIR),
 					join(ctx.cwd, "patent"),
+					join(ctx.cwd, "ruanzhu"),
 					join(ctx.cwd, "research"),
 					join(ctx.cwd, PROJECT_FILE),
 					join(ctx.cwd, LEGACY_PAPER_FILE),

@@ -1,7 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { resolvePython } from "./config.ts";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, extname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { type PythonCommand, resolvePython } from "./config.ts";
 
 /** Same search as the skill's export script, so the agent and the script agree on LibreOffice. */
 export function findSoffice(): string | undefined {
@@ -18,6 +20,73 @@ export function findSoffice(): string | undefined {
 		if (hit) return hit;
 	}
 	return undefined;
+}
+
+/**
+ * A Python that can `import uno` (LibreOffice's API), for scripts that fill Word forms in place.
+ * LibreOffice ships its own on macOS and Windows; on Linux the system Python has it with python3-uno.
+ */
+export function findUnoPython(soffice = findSoffice()): PythonCommand | undefined {
+	const bundled = soffice
+		? process.platform === "darwin"
+			? join(dirname(soffice), "..", "Resources", "python")
+			: join(dirname(soffice), process.platform === "win32" ? "python.exe" : "python")
+		: undefined;
+	const candidates: PythonCommand[] = [
+		...(bundled && existsSync(bundled) ? [{ command: bundled, args: [] }] : []),
+		...(() => {
+			try {
+				return [resolvePython()];
+			} catch {
+				return [];
+			}
+		})(),
+	];
+	return candidates.find(
+		(python) => spawnSync(python.command, [...python.args, "-c", "import uno"], { stdio: "ignore", windowsHide: true }).status === 0,
+	);
+}
+
+/**
+ * Convert a document to PDF with LibreOffice in a throwaway profile, so a LibreOffice window the
+ * user has open does not block the conversion. Returns the PDF path.
+ */
+export function convertToPdf(source: string, outDir: string, signal?: AbortSignal): Promise<string> {
+	const soffice = findSoffice();
+	if (!soffice) return Promise.reject(new Error("没有找到 LibreOffice（soffice），无法转换 PDF"));
+	mkdirSync(outDir, { recursive: true });
+	const profile = mkdtempSync(join(tmpdir(), "2pi-soffice-"));
+	const pdf = join(outDir, `${basename(source, extname(source))}.pdf`);
+	return new Promise((resolvePromise, reject) => {
+		const child = spawn(
+			soffice,
+			[`-env:UserInstallation=${pathToFileURL(profile).href}`, "--headless", "--convert-to", "pdf", "--outdir", outDir, source],
+			{ windowsHide: true },
+		);
+		let output = "";
+		child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+			output += chunk;
+		});
+		child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+			output += chunk;
+		});
+		const kill = () => child.kill();
+		signal?.addEventListener("abort", kill, { once: true });
+		const timer = setTimeout(kill, 300_000);
+		const done = (error?: Error) => {
+			clearTimeout(timer);
+			signal?.removeEventListener("abort", kill);
+			rmSync(profile, { recursive: true, force: true });
+			if (error) reject(error);
+			else resolvePromise(pdf);
+		};
+		child.on("error", (error) => done(error));
+		child.on("close", (code) => {
+			if (signal?.aborted) done(new Error("已取消"));
+			else if (code === 0 && existsSync(pdf)) done();
+			else done(new Error(`LibreOffice 转换失败（退出码 ${code}）：${output.trim().slice(-600)}`));
+		});
+	});
 }
 
 const WORD_EXPORT = `

@@ -9,7 +9,7 @@ export const STATE_DIR = ".2pi";
 /** The model's own temporary files (extracted text, check scripts, crops). Not checkpointed. */
 export const SCRATCH_DIR = `${STATE_DIR}/scratch`;
 
-export const PROJECT_TYPES = ["paper", "patent", "both"] as const;
+export const PROJECT_TYPES = ["paper", "patent", "ruanzhu", "both"] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 export interface ProjectCard {
@@ -26,6 +26,10 @@ const TYPE_ALIASES: Record<string, ProjectType> = {
 	论文: "paper",
 	patent: "patent",
 	专利: "patent",
+	ruanzhu: "ruanzhu",
+	软著: "ruanzhu",
+	软件著作权: "ruanzhu",
+	"software-copyright": "ruanzhu",
 	both: "both",
 	两者: "both",
 	"论文+专利": "both",
@@ -69,6 +73,16 @@ const FIELD_ALIASES: Record<string, string> = {
 	证据账本: "evidence",
 	回复信: "response letter",
 	材料目录: "materials",
+	软件全称: "software name",
+	版本号: "software version",
+	源代码: "source code",
+	代码基线: "code baseline",
+	参考软著: "reference design",
+	参考源代码: "reference source",
+	目标模板: "design template",
+	采集卡模板: "card template",
+	截图目录: "screenshots",
+	同申请人软著: "sibling source",
 };
 
 /**
@@ -131,19 +145,23 @@ export function initProject(cwd: string, type: ProjectType): string[] {
 	};
 	const template = readFileSync(join(AGENT_ROOT, "templates", PROJECT_FILE), "utf8");
 	ensureFile(PROJECT_FILE, template.replace("{{type}}", type));
-	// A patent project that now also gets a paper (or the reverse) becomes "both".
+	// A patent project that now also gets a paper (or the reverse) becomes "both". A 软著 has no
+	// combined type: its card keeps the type it has.
 	const card = readProjectCard(cwd);
-	if (card.path && card.content && card.type && card.type !== type && card.type !== "both") {
+	const pair = new Set([card.type, type]);
+	if (card.path && card.content && card.type !== type && pair.has("paper") && pair.has("patent")) {
 		writeFileSync(card.path, card.content.replace(/^(\s*[-*]?\s*(?:类型|Type)\s*[:：]\s*)\S+/im, "$1both"), "utf8");
 		created.push(`${PROJECT_FILE}（类型改为 both）`);
 	}
 	ensureDir("materials");
 	ensureFile(
 		"materials/README.md",
-		"把论文、方法笔记、实验记录、结果表、图、参考文献、审稿意见放在这里。2pi 只读这个目录，不会修改或删除其中的文件。\n",
+		type === "ruanzhu"
+			? "把参考软著（已获批的样例）、代理机构给的说明书模板与采集卡模板、软件界面截图（放在 shots/）放在这里。源代码不必复制进来，在 2PI.md 的“源代码”一栏写它的路径。2pi 只读这个目录，不会修改或删除其中的文件。\n"
+			: "把论文、方法笔记、实验记录、结果表、图、参考文献、审稿意见放在这里。2pi 只读这个目录，不会修改或删除其中的文件。\n",
 	);
 	ensureDir("notes");
-	if (type !== "paper") ensureDir("patent");
+	if (type === "patent" || type === "both") ensureDir("patent");
 	ensureStateDir(cwd);
 	return created;
 }

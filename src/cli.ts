@@ -68,11 +68,11 @@ if (args.includes("--version") || args.includes("-v")) {
 }
 
 if (args.includes("--help") || args.includes("-h")) {
-	console.log(`${AGENT_TITLE} ${version} — 材料 → 论文 → 专利的科研写作 agent（基于 pi ${VERSION}）
+	console.log(`${AGENT_TITLE} ${version} — 材料 → 论文 → 专利、源代码 → 软著的写作 agent（基于 pi ${VERSION}）
 
 常用：
   ${AGENT_NAME}                                   在当前目录启动交互界面
-  ${AGENT_NAME} init <paper|patent|both>          建立项目（2PI.md、materials/、notes/ …）
+  ${AGENT_NAME} init <paper|patent|ruanzhu|both>  建立项目（2PI.md、materials/、notes/ …）
   ${AGENT_NAME} "把 paper.pdf 写成专利"             带初始请求启动
   ${AGENT_NAME} -p "把 paper.pdf 写成专利"          无头模式，完成后退出
   ${AGENT_NAME} -c                                继续上一次会话
@@ -86,7 +86,7 @@ if (args.includes("--help") || args.includes("-h")) {
   ${AGENT_NAME} import-codex [--model M] [--thinking xhigh] [--codex-home DIR] [--provider-id ID]
                                         从 codex 的 config.toml/auth.json 配置模型（不复制密钥）
 
-交互界面内：/init  /paper status|init|check|compile|final  /patent <论文> [模式]  /review <草稿> [论文]
+交互界面内：/init  /paper status|init|check|compile|final  /patent <论文> [模式]  /review <草稿> [论文]  /ruanzhu [模式] [路径]
           /plan  /changes [编号]  /redline [编号]  /undo  /checkpoints  /research  /panel  /model  /login
           F2 显示或隐藏右侧流程面板，F3 在步骤轨道与树状图之间切换，拖动中间的分隔线调整左右宽度
 

@@ -1,0 +1,36 @@
+---
+config:
+  theme: base
+  fontFamily: "Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif"
+  themeVariables:
+    fontSize: 14px
+    primaryColor: "#ffffff"
+    primaryTextColor: "#1a1a1a"
+    primaryBorderColor: "#333333"
+    lineColor: "#3a3a3a"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    useMaxWidth: false
+    curve: basis
+    nodeSpacing: 30
+    rankSpacing: 36
+    padding: 12
+---
+%% 图 02 温度采集（主要代码依据：drv/sensor.c 的 sensor_read()）
+flowchart TB
+  A(["sensor_read()"])
+  B["启动 ADC 单次转换"]
+  C{"2 ms 内完成？"}
+  D["故障计数加 1<br/>连续 3 次失败置故障标志"]
+  E["查表换算温度<br/>8 点滑动平均滤波"]
+  Y(["返回上次温度"])
+  Z(["返回滤波温度"])
+  A --> B --> C
+  C -->|否| D --> Y
+  C -->|是| E --> Z
+  class A,Y,Z term
+  class B,D,E proc
+  class C dec
+  classDef term fill:#e8ecf0,stroke:#333,stroke-width:1.2px,color:#111
+  classDef proc fill:#ffffff,stroke:#333,stroke-width:1px,color:#111
+  classDef dec fill:#fcf8ec,stroke:#333,stroke-width:1px,color:#111

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { resolvePython } from "./config.ts";
+import { type PythonCommand, resolvePython } from "./config.ts";
 
 export interface PythonResult {
 	code: number | null;
@@ -11,15 +11,19 @@ export interface RunPythonOptions {
 	cwd: string;
 	signal?: AbortSignal;
 	timeoutMs?: number;
+	/** Another interpreter than the default one (e.g. LibreOffice's Python, which has UNO). */
+	python?: PythonCommand;
+	/** Extra environment variables for the script. */
+	env?: Record<string, string>;
 }
 
 /** Run a Python script with UTF-8 I/O and collect its output. Never rejects for a non-zero exit. */
 export function runPython(script: string, args: string[], options: RunPythonOptions): Promise<PythonResult> {
-	const python = resolvePython();
+	const python = options.python ?? resolvePython();
 	return new Promise((resolvePromise, reject) => {
 		const child = spawn(python.command, [...python.args, script, ...args], {
 			cwd: options.cwd,
-			env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
+			env: { ...process.env, ...options.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
 			windowsHide: true,
 		});
 		let stdout = "";

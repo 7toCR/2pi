@@ -40,6 +40,8 @@ for (const path of [
 	"skills/paper2patent/SKILL.md", "skills/paper2patent/LICENSE",
 	"skills/paper2patent/scripts/generate_patent_docx.py",
 	"skills/research2paper/SKILL.md", "skills/research/SKILL.md",
+	"skills/ruanzhu-docs/SKILL.md", "skills/ruanzhu-docs/scripts/build_docx.py",
+	"skills/ruanzhu-docs/assets/template_info_card.docx", "skills/ruanzhu-docs/assets/example/content.py",
 ]) assert.ok(paths.has(path), `Missing packed resource: ${path}`);
 assert.ok(!files.some(({ path }) => /^(src|test|reference|gudie|\.work|node_modules)\//.test(path)), "Development files leaked into the tarball.");
 assert.ok(!files.some(({ path }) => path.includes("__pycache__") || path.endsWith(".pyc")), "Python caches leaked into the tarball.");

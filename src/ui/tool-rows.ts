@@ -190,6 +190,43 @@ const VIEWS: Record<string, ToolView> = {
 		verb: "生成专利",
 		target: (args, cwd) => `${relPath(str(args.json_path), cwd)}${Array.isArray(args.stages) ? `  ${args.stages.join("+")}` : ""}`,
 	},
+	ruanzhu_check: {
+		verb: "软著检查",
+		target: (args, cwd) => `${({ design: "说明书", source: "源代码", card: "采集卡", flowcharts: "流程图" } as Record<string, string>)[str(args.kind)] ?? str(args.kind)}${args.path ? `  ${relPath(str(args.path), cwd)}` : ""}`,
+		summary: (text) => {
+			const match = /合计：(\d+) 个 ERROR，(\d+) 个 WARN/.exec(text);
+			return counts(match?.[1], match?.[2]) ?? (/ALL OK/.test(text) ? "通过" : undefined);
+		},
+	},
+	ruanzhu_flowcharts: {
+		verb: "流程图",
+		target: (args, cwd) => relPath(str(args.dir), cwd) || "ruanzhu/flowcharts",
+		summary: (text) => {
+			const n = /PNG (\d+) 张/.exec(text)?.[1];
+			return n ? `${n} 张` : /未渲染/.test(text) ? "未渲染（缺 mmdc）" : undefined;
+		},
+	},
+	ruanzhu_source: {
+		verb: "源代码文档",
+		target: (args) => (str(args.action) === "stats" ? "统计" : args.dry_run ? "收录计划" : "生成"),
+		summary: (text) => {
+			const lines = /源程序量（采集卡）：(\d+) 行/.exec(text)?.[1] ?? /共 (\d+) 行/.exec(text)?.[1];
+			return lines ? `${lines} 行` : undefined;
+		},
+	},
+	ruanzhu_build: {
+		verb: "生成说明书",
+		target: (args, cwd) => relPath(str(args.content), cwd) || "ruanzhu/content.py",
+		summary: (text) => {
+			const match = /合计：(\d+) 个 ERROR，(\d+) 个 WARN/.exec(text);
+			return counts(match?.[1], match?.[2]);
+		},
+	},
+	ruanzhu_card: {
+		verb: "采集卡",
+		target: (args, cwd) => relPath(str(args.json), cwd) || "ruanzhu/info_card.json",
+		summary: (text) => (/只生成了 Markdown 版/.test(text) ? "仅 Markdown" : /未填写/.test(text) ? "检查未通过" : undefined),
+	},
 };
 VIEWS.powershell = { ...VIEWS.bash, verb: "命令" } as ToolView;
 

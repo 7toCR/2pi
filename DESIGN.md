@@ -1,6 +1,6 @@
 # 2pi 设计
 
-2pi 是基于 pi 二次开发的科研写作 agent：一个与领域无关的内核，加两个领域包：paper（移植自 research2paper）和 patent（原 p2p）。分阶段计划见 [ROADMAP.md](ROADMAP.md)。
+2pi 是基于 pi 二次开发的科研写作 agent：一个与领域无关的内核，加三个领域包：paper（移植自 research2paper）、patent（原 p2p）和 ruanzhu（软著材料，以 ruanzhu-docs skill 为知识库）。分阶段计划见 [ROADMAP.md](ROADMAP.md)。
 
 原则：**LLM 自主决策，不写死工作流**。2pi 只提供领域知识、专用工具、安全边界、检查点和"交付前必须检查"的关卡；做什么、按什么顺序、何时回头修改，由模型决定。
 
@@ -40,7 +40,7 @@
                                               redline()     本领域的修订稿（DOCX / PDF）
 ```
 
-**激活哪些领域包：** 项目卡 `2PI.md` 写明类型（paper / patent / both）时以它为准；没有项目卡时看目录里已有的产物（`paper/main.tex` 或 `PAPER.md`、`patent/patent.json`）；只装了一个领域包时用它；否则把各领域的一行简介给模型，由它按请求选择并读取 SKILL.md。所有领域的工具始终注册（避免切换工具集破坏提示词缓存），未激活领域的 skill 不内联。
+**激活哪些领域包：** 项目卡 `2PI.md` 写明类型（paper / patent / ruanzhu / both）时以它为准；没有项目卡时看目录里已有的产物（`paper/main.tex` 或 `PAPER.md`、`patent/patent.json`、`ruanzhu/content.py` 等）；只装了一个领域包时用它；否则把各领域的一行简介给模型，由它按请求选择并读取 SKILL.md。所有领域的工具始终注册（避免切换工具集破坏提示词缓存），未激活领域的 skill 不内联。
 
 **知识库：** 运行时读取各领域 skill 的 SKILL.md 正文（相对路径改成绝对路径）和 references 索引；skill 是唯一规则来源，agent 代码不复写规则。patent 的 skill 就在本仓库；paper 的 skill 由 `npm run sync-skills` 从 research2paper 仓库复制到 `agent/skills/research2paper`，来源与内容哈希记在 `skills/SOURCES.json`。
 
@@ -75,12 +75,13 @@
 | update_plan、ask_user | core | codex 风格计划；人在回路提问（无界面时按保守假设继续并写进说明） |
 | paper_init、check_draft、latex_compile、fill_gaps、bib_lookup | paper | LaTeX 骨架（article/elsarticle/ieeetran）；检查器；tectonic/latexmk 编译与日志解析；用作者提供的值填补缺口；Crossref 核对参考文献（只读） |
 | patent_check、patent_build | patent | 形式自检；附图 → 申请文件与撰写说明 DOCX → PDF 与预览页（LibreOffice，Windows 上可用 Word） |
+| ruanzhu_check、ruanzhu_flowcharts、ruanzhu_build、ruanzhu_source、ruanzhu_card | ruanzhu | 说明书/源代码文档/采集卡/流程图形式检查；Mermaid lint 与渲染；content.py → 说明书 DOCX（回填目录、照参考件、页面总览图）；源程序量统计与前后各 30 页源代码文档；采集卡 JSON → Word + Markdown。软件全称、版本号、源代码路径、参考件默认取自项目卡；源代码目录受写入保护 |
 
 ## 6. 交付前检查
 
 模型准备结束一轮时（`agent_before_settle`）：
 
-1. 每个领域包运行 `autoCheck`：paper 编译本轮改过的 LaTeX 项目并检查改过的稿件（含账本对账），patent 检查改过的 patent.json，并持续报告仍有 ERROR 的草稿。
+1. 每个领域包运行 `autoCheck`：paper 编译本轮改过的 LaTeX 项目并检查改过的稿件（含账本对账），patent 检查改过的 patent.json，ruanzhu 检查改过的采集卡 JSON 并 lint 改过的流程图，并持续报告仍有 ERROR 的草稿。ruanzhu 的待办还包括：content.py 改动后没有重新生成说明书、流程图改动后没有重新渲染、页面总览图和流程图 PNG 没有查看。
 2. 收集 `pendingWork`：只有模型能完成的核对，例如专利附图与预览页还没看。
 3. 有错误或待办时注入报告并续跑一轮修复；每次用户请求最多两轮，用完后如实报告剩余问题。只有提醒且内容未变时不重复。WARN 不触发修复轮。
 
@@ -97,7 +98,7 @@
 
 ## 7a. 块级改动与修订稿（P2）
 
-- **块模型**（`core/blocks.ts`）：块 = 审阅者心里的单位，`{id, title, text}`。领域包提供提取器：专利 JSON 按申请文件顺序切成发明名称、摘要、`claims/n`、`description/<节>/<段>`（公式、表格转成可读文本）、`drawings/<n>`、撰写说明（support_map、gaps、notes），生成字段 `drawing_assets` 不算；LaTeX 按空行分段，标题取上方最近的 `\section`/`\subsection`。内核自带证据账本（按条目）与 Markdown/纯文本（.md .txt .rst .bib，按段）。其他文本文件（生成的 SVG、数据、代码）不逐块比较，和二进制文件一起列为"其他文件"。
+- **块模型**（`core/blocks.ts`）：块 = 审阅者心里的单位，`{id, title, text}`。领域包提供提取器：专利 JSON 按申请文件顺序切成发明名称、摘要、`claims/n`、`description/<节>/<段>`（公式、表格转成可读文本）、`drawings/<n>`、撰写说明（support_map、gaps、notes），生成字段 `drawing_assets` 不算；LaTeX 按空行分段，标题取上方最近的 `\section`/`\subsection`；软著的 content.py 按 BLOCKS 的每个元组切块（标题取上方各级标题，如“说明书·软件总体设计·软件运行流程 第2段”），采集卡按字段切块。内核自带证据账本（按条目）与 Markdown/纯文本（.md .txt .rst .bib，按段）。其他文本文件（生成的 SVG、数据、代码）不逐块比较，和二进制文件一起列为"其他文件"。
 - **对齐**（`core/blockdiff.ts`）：块序列用 LCS 对齐，相同内容作为锚点，所以插入一项权利要求只标它自己；锚点之间成对的删除与新增在词元相似度 ≥ 0.2 时算"修改"，否则算删除 + 新增。块内是字词级差异：中文逐字，英文按词；随后做语义合并（同 diff-match-patch：夹在两处改动之间、不长于两侧改动的未改片段并入改动），改写读起来是成片的短语。
 - **变更集**：每轮结束时从前后检查点算出改动块（`blocks`：文件、块、标题、操作、前后文本、原因），连同模型的 `summary` 和没对上块的原因（`notes`）写进 `cNNNN.json`。视图只读变更集和检查点，不再各自算 diff。
 - **原因**：`report_changes(summary?, reasons[{target, why}])` 在本轮进行中就能调用、可多次调用（补充原因时省略 summary，保留之前的总结），返回本轮所有改动块及各自的原因，方便模型对齐名称再补。target 分三级：块（标题或编号精确匹配，其次后缀，如"具体实施方式 第3段"）、节（标题前缀，如"说明书·发明内容""权利要求"，数字不连写，"权利要求1"不匹配"权利要求10"）、文件；越具体的原因越优先，所以模型可以先给整个文件一个原因，再逐块细化。精确匹配优先，避免"权利要求1"误挂到"支持关系·权利要求1"。
@@ -141,7 +142,7 @@ pi 的默认工具行是彩色底框加最多 10 行输出预览，长任务里�
 
 - `materials/`（或 2PI.md 的"材料目录"）与 `.2pi/`（`scratch/` 除外）直接拒绝写入。
 - 知识库、agent 自身、论文原件、工作目录外的路径需要确认。
-- 已有文件如果不在稿件区域内，可能是作者原稿，修改需要确认。稿件区域 = 2pi 项目的 `notes/`、各领域包声明的区域（paper 的 LaTeX 项目、中文说明、账本；patent 的 `patent/`、patent JSON、事实清单）、本会话新建的文件、以及此前各轮修改记录中 agent 改过的文件。没有项目卡时不把 `paper/`、`notes/` 默认当作稿件区域（research2paper 在真实项目里见过 `paper/` 放的是相关论文）。
+- 已有文件如果不在稿件区域内，可能是作者原稿，修改需要确认。稿件区域 = 2pi 项目的 `notes/`、各领域包声明的区域（paper 的 LaTeX 项目、中文说明、账本；patent 的 `patent/`、patent JSON、事实清单；ruanzhu 的 `ruanzhu/`）、本会话新建的文件、以及此前各轮修改记录中 agent 改过的文件。没有项目卡时不把 `paper/`、`notes/` 默认当作稿件区域（research2paper 在真实项目里见过 `paper/` 放的是相关论文）。
 - 命令：上传文件、改写/推送 git 历史、工作目录外的递归删除、修改 `materials/`、下载即执行、卸载软件包需确认。
 - 需要确认的操作在无界面模式下一律拒绝；`--full-access` 关闭全部限制。
 

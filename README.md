@@ -37,13 +37,13 @@
 
 ## 2pi 是什么
 
-写论文、把论文转成专利，有大量既重复又要求严谨的工作：从实验记录里找出每个数字并核对出处，按期刊要求组织章节和排版，核实每一条参考文献；转专利时还要把论文改写成权利要求书和说明书，并逐项符合形式要求。
+写论文、把论文转成专利、把软件整理成软著材料，有大量既重复又要求严谨的工作：从实验记录里找出每个数字并核对出处，按期刊要求组织章节和排版，核实每一条参考文献；转专利时还要把论文改写成权利要求书和说明书，并逐项符合形式要求；写软著时要读懂代码、画出每个模块的流程图，让说明书、源代码文档和申请表三者对得上。
 
 2pi 把这些工作交给一个 agent，同时让每一步都**可核对、可撤回**：
 
 - **一个项目，两种产出。** 同一个目录里先写论文、再转专利；写论文时记下的事实和数字，转专利时直接作为源事实。
 - **每个数字都有出处。** 证据账本（`notes/evidence.json`）记下每条事实、数字和来源；比率、差值、百分点用工具精确计算，不靠模型心算。
-- **交付前自己检查。** 每轮结束前自动编译 LaTeX、运行论文检查器或专利形式检查，有错误先自己修，修不好就如实说明。
+- **交付前自己检查。** 每轮结束前自动编译 LaTeX、运行论文检查器、专利或软著形式检查，有错误先自己修，修不好就如实说明。
 - **改了什么一目了然。** 按段落、按每一项权利要求记录修改和原因，可以看 HTML 审阅页、Word 修订模式 DOCX 或 latexdiff PDF，`/undo` 一步撤回。
 - **不编造文献。** 只引用真正检索到的文献；稿件里出现查不到来源的 DOI、arXiv 编号或专利号，会被拦下来核实。
 - **材料只读，联网要授权。** `materials/` 里的原始材料 agent 只能读；只有你同意，才会把检索词发给外部服务，论文内容不会外传。
@@ -55,12 +55,13 @@
 |---|---|---|
 | paper | 研究材料 → 可逐句核对的 SCI 论文初稿（LaTeX/PDF + 中文说明） | `skills/research2paper` |
 | patent | 论文 → 中国发明专利申请初稿（说明书摘要、摘要附图、权利要求书、说明书、说明书附图，DOCX/PDF + 撰写说明） | `skills/paper2patent` |
+| ruanzhu | 源代码 → 软件著作权登记材料草稿（Mermaid 流程图、详细设计说明书或软件说明书、前后各 30 页的源代码文档、信息采集卡；照参考软著排版，审查已有材料） | `skills/ruanzhu-docs` |
 | research（辅助） | 文献与 idea 调研、专利现有技术检索：检索记录、逐特征对比矩阵、检索式与对比文件候选 | `skills/research` |
 
 做什么、按什么顺序、何时回头修改，由模型根据材料和你的要求自己决定；2pi 提供领域知识、专用工具、安全边界、检查点和交付前检查。
 
 > [!NOTE]
-> 2pi 的产出是供作者、专利代理师复核的**初稿**，不是法律意见，也不评估录用或授权前景。
+> 2pi 的产出是供作者、专利代理师、软著代理机构复核的**初稿**，不是法律意见，也不评估录用、授权或登记前景。
 
 ### 欢迎成为贡献者
 
@@ -344,6 +345,30 @@ my-paper/
 
 如果只有一篇现成的论文、想直接写专利：先 `2pi init patent`，把论文 PDF 放进 `materials/`，启动 `2pi` 后输入 `/patent materials/paper.pdf`。
 
+### 软著：从源代码到登记材料
+
+软著是独立的项目类型，建议单独建一个目录：
+
+```text
+2pi init ruanzhu
+```
+
+在 `2PI.md` 的“软著”一节填上软件全称、版本号和源代码路径（源代码不用复制进来，agent 只读不改）；代理机构给的参考软著、说明书模板、采集卡模板和界面截图放进 `materials/`。启动 `2pi` 后输入：
+
+```text
+/ruanzhu                 全套材料：事实表 → 流程图 → 详细设计说明书 → 源代码文档 → 信息采集卡 → 逐项检查
+/ruanzhu design          只写详细设计说明书
+/ruanzhu manual          围绕你提供的截图写软件说明书
+/ruanzhu source          源代码文档与源程序量
+/ruanzhu card            信息采集卡（Word + Markdown）
+/ruanzhu restyle         照参考软著重排已有材料（正文不动）
+/ruanzhu review <目录>   审查已有材料是否合规、还缺什么
+```
+
+产物都在 `ruanzhu/out/`。著作权人、证件号码、开发完成日期、发表情况只能由你提供，agent 会标成红色【待填】；界面截图也只用你给的。开始前 agent 会提醒一次：2026 年新版申请表要求手抄“未使用 AI”的承诺，用 AI 起草的材料签这份承诺与事实不符，是否继续、如何申报请先和代理机构确认。
+
+渲染流程图需要 mmdc（`npm i -g @mermaid-js/mermaid-cli`），回填目录页码、核对页数和每页行数需要 LibreOffice 与 poppler；缺了也能写，`/doctor` 会列出缺什么、少了哪些功能。
+
 ### 7. 不进界面，一条命令跑完
 
 ```bash
@@ -358,18 +383,19 @@ my-paper/
 
 | 命令 | 作用 |
 |---|---|
-| `/init [paper\|patent\|both]` | 建立项目 |
+| `/init [paper\|patent\|ruanzhu\|both]` | 建立项目 |
 | `/paper status\|init [模板]\|check\|compile\|final` | 论文状态、骨架（article/elsarticle/ieeetran）、检查、编译、投稿前检查 |
 | `/patent <论文> [direct\|human-in-loop\|text-only\|claims-only]` | 开始专利转写 |
 | `/review <草稿> [论文]` | 审查已有的专利草稿 |
+| `/ruanzhu [full\|design\|manual\|source\|card\|restyle\|review] [路径]` | 撰写或审查软著材料 |
 | `/plan` | 查看 agent 当前的计划 |
 | `/changes [编号]` | 列出各轮修改；带编号时逐块查看（字词级差异与修改原因） |
-| `/redline [编号\|起..止]` | 生成修订稿并打开审阅页：HTML 审阅页、论文 latexdiff PDF、专利 Word 修订模式 DOCX |
+| `/redline [编号\|起..止]` | 生成修订稿并打开审阅页：HTML 审阅页、论文 latexdiff PDF、专利与软著的 Word 修订模式 DOCX |
 | `/undo [force]` | 撤回上一轮 agent 对文件的修改 |
 | `/checkpoints` | 列出文件检查点 |
 | `/research [works\|patents\|log]` | 调研库与检索日志 |
 | `/setup` | 设置检索服务的 key（OpenAlex、EPO OPS）和本项目的联网检索许可，填写后立即验证 |
-| `/doctor` | 检测模型登录、Python 及依赖、LaTeX、PDF 预览、LibreOffice 和各检索服务，逐项给出修复办法 |
+| `/doctor` | 检测模型登录、Python 及依赖、LaTeX、PDF 预览、LibreOffice、mmdc 和各检索服务，逐项给出修复办法 |
 | `/panel [on\|off\|track\|tree\|百分比]` | 显示或隐藏右侧流程面板，切换步骤轨道与树状图，或设置左栏宽度 |
 | `/login`、`/logout`、`/model`、`/thinking` | 登录与模型 |
 | `/resume`、`/tree`、`/compact` | 会话管理（pi 自带） |
@@ -379,7 +405,7 @@ my-paper/
 | 命令 | 作用 |
 |---|---|
 | `2pi` | 在当前目录启动交互界面 |
-| `2pi init <paper\|patent\|both>` | 建立项目 |
+| `2pi init <paper\|patent\|ruanzhu\|both>` | 建立项目 |
 | `2pi "请求"` | 带初始请求启动 |
 | `2pi -p "请求"` | 无界面运行，完成后退出；加 `--mode json` 输出 JSON 事件流 |
 | `2pi -c`、`2pi -r` | 继续上一次会话、选择历史会话 |
@@ -392,11 +418,12 @@ my-paper/
 ### 项目布局
 
 ```text
-2PI.md          项目卡：类型、目标期刊与字数上限、专利撰写模式、公开状态、是否允许联网检索
+2PI.md          项目卡：类型、目标期刊与字数上限、专利撰写模式、公开状态、软著的软件全称与源代码、是否允许联网检索
 materials/      原始材料（agent 只读）
 notes/          中文说明 memo.md、证据账本 evidence.json（论文与专利共用）、专利事实清单
 paper/          main.tex、sections/、refs.bib、figures/、build/
 patent/         patent.json、out/（附图、DOCX、撰写说明、PDF、preview/）
+ruanzhu/        facts.md（事实表）、flowcharts/（.mmd/.svg/.png）、content.py（说明书内容）、info_card.json（采集卡）、out/
 research/       调研报告
 .2pi/           agent 状态：解析后的论文 sources/、检查点 history/、修改记录 changes/、检查报告 reports/、临时文件 scratch/
 ```
@@ -414,6 +441,11 @@ research/       调研报告
 | `update_plan`、`ask_user` | 共用 | 自主计划、人在回路提问 |
 | `paper_init`、`check_draft`、`latex_compile`、`fill_gaps`、`bib_lookup` | paper | 骨架、检查器（含账本数字核对 V01）、编译、填补缺口、Crossref 核对参考文献 |
 | `patent_check`、`patent_build` | patent | 专利形式自检；附图 → DOCX → PDF |
+| `ruanzhu_check` | ruanzhu | 软著形式检查：说明书（页眉页码、每个模块的流程图、页数与源程序量、目录）、源代码文档（60 页、每页 ≥ 50 行、首尾完整）、采集卡（字段、字数、日期、与说明书一致）、流程图 |
+| `ruanzhu_flowcharts` | ruanzhu | Mermaid 流程图 lint 与渲染（.svg/.png），报告插入 A4 后的字号 |
+| `ruanzhu_build` | ruanzhu | content.py → 说明书 DOCX（套模板、照参考件、回填目录页码），自动检查并生成页面总览图 |
+| `ruanzhu_source` | ruanzhu | 统计自研源程序量；生成前后各 30 页的源代码文档（照参考件、避开同申请人另一份软著的重复代码） |
+| `ruanzhu_card` | ruanzhu | 采集卡 JSON → Word 采集卡 + Markdown 填写内容 |
 | `lit_search`、`lit_fetch` | research | 文献检索（OpenAlex 题名与摘要、arXiv、Crossref 兜底）、按编号核实单篇并给出 BibTeX、下载开放获取 PDF |
 | `patent_search`、`patent_import` | research | 专利检索（EPO OPS；未配置时给出 Google Patents / Espacenet 链接）、导入数据库导出的 CSV |
 

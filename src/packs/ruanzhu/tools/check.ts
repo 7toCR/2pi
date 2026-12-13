@@ -1,4 +1,4 @@
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { slash } from "../../../core/paths.ts";
 import { clip } from "../../../core/python.ts";
@@ -23,7 +23,7 @@ export function registerCheckTool(pi: ExtensionAPI, skill: SkillKnowledge, state
 			"软著材料形式检查。design：页眉“软件全称 版本号”与页码域、未定稿字样、网址公司名、每个功能章节有无流程图、图号、页数与源程序量、无图页行数、目录页码（H/N/W/F/P/T 检查项）；source：页眉页码、60 页、每页不少于 50 行、首行末行、可疑行、注释空行占比、与同申请人另一份软著的重合（S 检查项）；card：采集卡字段、【待填】项、主要功能 500–1300 字、日期顺序、源程序量、与说明书页眉一致（K 检查项）；flowcharts：Mermaid 流程图的孤立节点、判断框出口、节点数与形状。项目卡写了参考软著时自动照它比较版式（--like）。软件全称、版本号、源程序量默认取自项目卡、采集卡与源代码统计。",
 		promptSnippet: "软著材料形式检查：design 说明书、source 源代码文档、card 采集卡、flowcharts 流程图",
 		parameters: Type.Object({
-			kind: StringEnum(KINDS, { description: "检查对象：design、source、card、flowcharts" }),
+			kind: Type.Enum(KINDS, { type: "string", description: "检查对象：design、source、card、flowcharts" }),
 			path: Type.Optional(Type.String({ description: `要检查的文件或目录。${Object.values(WHERE).join("；")}` })),
 			name: Type.Optional(Type.String({ description: "软件全称（design/source；默认取自项目卡或采集卡）" })),
 			version: Type.Optional(Type.String({ description: "版本号，如 V1.0（design/source）" })),

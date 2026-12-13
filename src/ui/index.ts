@@ -5,6 +5,7 @@ import { type ExtensionAPI, type ExtensionContext, getAgentDir, keyHint, type Th
 import { type Component, colorToRgb, type TUI } from "@earendil-works/pi-tui";
 import { AGENT_ROOT, env } from "../core/config.ts";
 import type { GateOutcome } from "../core/gate.ts";
+import { turnLabel } from "../core/prompt.ts";
 import type { ReconnectStatus } from "../core/reconnect.ts";
 import { showPlanWidget } from "../core/tools/update-plan.ts";
 import { type BannerInfo, bannerLines } from "./banner.ts";
@@ -211,7 +212,7 @@ export function installUi(pi: ExtensionAPI, options: UiOptions): UiHandle {
 		lastCtx = ctx;
 		lastError = undefined;
 		flow.setDomains(options.domains(ctx.cwd));
-		flow.startRun(event.prompt);
+		flow.startRun(turnLabel(event));
 		refresh();
 		return undefined;
 	});

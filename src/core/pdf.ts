@@ -1,20 +1,22 @@
 /**
  * Render PDF pages to PNG so a vision-capable model can look at figures, tables and layout.
  * Renderers: poppler's pdftoppm (ships with TeX Live and most Linux/macOS setups), MuPDF's
- * mutool, or Ghostscript. TWOPI_PDFTOPPM / TWOPI_MUTOOL / TWOPI_GS point at explicit executables.
+ * mutool, Ghostscript, or the project's Python dependency PyMuPDF.
  */
 
-import { execFile } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { resolvePython } from "./config.ts";
 import { tool } from "./exec.ts";
 
-export type RendererKind = "pdftoppm" | "mutool" | "ghostscript";
+export type RendererKind = "pdftoppm" | "mutool" | "ghostscript" | "pymupdf";
 
 export interface Renderer {
 	kind: RendererKind;
 	command: string;
+	args?: string[];
 }
 
 export function detectRenderer(): Renderer | undefined {
@@ -24,11 +26,20 @@ export function detectRenderer(): Renderer | undefined {
 	if (mutool) return { kind: "mutool", command: mutool };
 	const gs = tool("GS", "gswin64c", "gs", "rungs");
 	if (gs) return { kind: "ghostscript", command: gs };
+	try {
+		const python = resolvePython();
+		const probe = spawnSync(python.command, [...python.args, "-c", "import importlib.util, sys; sys.exit(importlib.util.find_spec('pymupdf') is None)"], {
+			stdio: "ignore", windowsHide: true, timeout: 5000,
+		});
+		if (probe.status === 0) return { kind: "pymupdf", ...python };
+	} catch {
+		// Python is optional when another renderer is installed.
+	}
 	return undefined;
 }
 
 export const RENDERER_HELP =
-	"No PDF renderer found: install poppler (pdftoppm; included in TeX Live), MuPDF (mutool) or Ghostscript, or set TWOPI_PDFTOPPM / TWOPI_MUTOOL / TWOPI_GS.";
+	"No PDF renderer found: install PyMuPDF, poppler (pdftoppm), MuPDF (mutool) or Ghostscript, or set TWOPI_PDFTOPPM / TWOPI_MUTOOL / TWOPI_GS.";
 
 /** Page count from the PDF itself (tectonic's log has no "Output written" line). */
 export function countPdfPages(pdf: Buffer): number | undefined {
@@ -61,6 +72,18 @@ export function rendererArgs(renderer: Renderer, pdf: string, page: number, widt
 		return ["-png", "-f", String(page), "-l", String(page), "-scale-to", String(width), pdf, outPrefix];
 	}
 	if (renderer.kind === "mutool") return ["draw", "-o", `${outPrefix}-%d.png`, "-w", String(width), pdf, String(page)];
+	if (renderer.kind === "pymupdf") {
+		const script = [
+			"import sys",
+			"if sys.path[0] == '': sys.path.pop(0)",
+			"import pymupdf",
+			"with pymupdf.open(sys.argv[1]) as doc:",
+			"    p = doc[int(sys.argv[2]) - 1]",
+			"    scale = int(sys.argv[3]) / max(p.rect.width, p.rect.height)",
+			"    p.get_pixmap(matrix=pymupdf.Matrix(scale, scale)).save(sys.argv[4])",
+		].join("\n");
+		return [...(renderer.args ?? []), "-c", script, pdf, String(page), String(width), `${outPrefix}-${page}.png`];
+	}
 	// Ghostscript: DPI from the width, assuming a page about 8.5 in wide (letter/A4).
 	const dpi = Math.max(36, Math.round(width / 8.5));
 	return [

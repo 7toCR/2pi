@@ -50,11 +50,13 @@ run(process.execPath, [
 	npmCli, "install", "--global", "--prefix", prefix, "--ignore-scripts", "--no-audit", "--no-fund",
 	"--registry", "https://registry.npmjs.org/", join(sandbox, filename),
 ]);
-const { name, version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const { name, version, dependencies } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const piVersion = dependencies["@earendil-works/pi-coding-agent"];
+const expectedVersion = `2pi ${version} (pi ${piVersion})`;
 const installed = join(prefix, ...(process.platform === "win32" ? [] : ["lib"]), "node_modules", name);
 assert.ok(!existsSync(join(installed, "src")), "The smoke test must exercise compiled JavaScript.");
 const entry = join(installed, "bin", "2pi.mjs");
-assert.match(run(process.execPath, [entry, "--version"], { cwd }), new RegExp(`^2pi ${version.replaceAll(".", "\\.")} `));
+assert.equal(run(process.execPath, [entry, "--version"], { cwd }).trim(), expectedVersion);
 assert.match(run(process.execPath, [entry, "--help"], { cwd }), /2pi init/);
 run(process.execPath, [entry, "init", "both"], { cwd });
 for (const path of ["2PI.md", "paper/main.tex", "paper/sections/methods.tex", "notes/evidence.json", "patent"]) {
@@ -65,5 +67,5 @@ assert.ok(existsSync(shim), "npm did not create the global 2pi command.");
 const shimVersion = process.platform === "win32"
 	? run(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", `""${shim}" --version"`], { cwd, windowsVerbatimArguments: true })
 	: run(shim, ["--version"], { cwd });
-assert.match(shimVersion, /^2pi /);
+assert.equal(shimVersion.trim(), expectedVersion);
 console.log(`Packed global install verified (${files.length} files). Artifacts: ${sandbox}`);

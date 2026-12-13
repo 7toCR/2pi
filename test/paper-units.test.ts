@@ -321,6 +321,9 @@ On HellaSwag~\citep{zellers2019} the hybrid scores higher. On MMLU and ARC-Chall
 test("PDF page ranges and renderer arguments", () => {
 	assert.deepEqual(parsePages("1-3,5", 4), [1, 2, 3]);
 	assert.throws(() => parsePages("x", 4), /Invalid page range/);
+	const preview = rendererArgs({ kind: "pymupdf", command: "py", args: ["-3"] }, "文 档.pdf", 2, 800, "out");
+	assert.deepEqual(preview.slice(0, 2), ["-3", "-c"]);
+	assert.deepEqual(preview.slice(-4), ["文 档.pdf", "2", "800", "out-2.png"]);
 	assert.deepEqual(rendererArgs({ kind: "pdftoppm", command: "pdftoppm" }, "a.pdf", 2, 1400, "out"), [
 		"-png",
 		"-f",

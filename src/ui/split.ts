@@ -283,7 +283,7 @@ export class SplitRow extends Container {
 	}
 
 	/** Outside a viewport (pi printing the transcript on exit) only the transcript is a document. */
-	render(width: number): string[] {
+	render(width: number): readonly string[] {
 		return this.left.render(width);
 	}
 }

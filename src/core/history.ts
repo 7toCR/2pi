@@ -5,6 +5,7 @@ import type { BlockExtractor } from "./blocks.ts";
 import { Checkpoints, type FileChange } from "./checkpoints.ts";
 import { changesWidget } from "../ui/widgets.ts";
 import { STATE_DIR } from "./project.ts";
+import { turnLabel } from "./prompt.ts";
 import {
 	attachReasons,
 	type BlockChange,
@@ -229,7 +230,7 @@ export function selectChanges(store: ChangeStore, spec: string | undefined): Cha
 /** Wire turn checkpoints, the change widget, and /undo, /checkpoints. */
 export function installHistory(pi: ExtensionAPI, getHistory: (cwd: string) => History): void {
 	pi.on("before_agent_start", (event, ctx) => {
-		getHistory(ctx.cwd).beginTurn(event.prompt);
+		getHistory(ctx.cwd).beginTurn(turnLabel(event));
 		if (ctx.hasUI) ctx.ui.setWidget(CHANGES_WIDGET, undefined);
 	});
 

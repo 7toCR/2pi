@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ensureOnline, logSearch, request } from "../../core/online.ts";
 import { cleanPathArg, isInside, slash } from "../../core/paths.ts";
@@ -106,7 +106,7 @@ export function registerResearchTools(pi: ExtensionAPI, core: CoreState): void {
 			query: Type.Optional(
 				Type.String({ description: "检索词（英文效果最好）；双引号表示短语；arxiv 还可用 ti:/au:/abs: 字段与 OR、ANDNOT，如 ti:\"Mixtral of Experts\"" }),
 			),
-			source: Type.Optional(StringEnum(["openalex", "arxiv", "crossref"] as const, { description: "默认 openalex" })),
+			source: Type.Optional(Type.Enum(["openalex", "arxiv", "crossref"] as const, { type: "string", description: "默认 openalex" })),
 			year_from: Type.Optional(Type.Integer({ minimum: 1900, maximum: 2100 })),
 			year_to: Type.Optional(Type.Integer({ minimum: 1900, maximum: 2100 })),
 			limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 25, description: "默认 10" })),

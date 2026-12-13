@@ -12,6 +12,26 @@ const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) =>
 	fauxAssistantMessage([fauxToolCall(name, args)], { stopReason: "toolUse" });
 
 describe("checkpoints and change sets", () => {
+	test("extension-triggered turns are undoable without recording hidden content as a user prompt", async () => {
+		const agent = await createTestAgent({ files: { "notes/memo.md": "原稿\n" } });
+		try {
+			agent.setResponses([
+				call("edit", { path: "notes/memo.md", edits: [{ oldText: "原稿", newText: "修订稿" }] }),
+				fauxAssistantMessage("完成"),
+			]);
+			await agent.session.sendCustomMessage(
+				{ customType: "draft-review", content: "内部触发消息", display: false },
+				{ triggerTurn: true },
+			);
+			const history = new History(agent.cwd);
+			assert.deepEqual(history.changes.list().map((change) => change.prompt), ["扩展消息 · draft-review"]);
+			assert.match(history.undo(false), /已撤回 c0001/);
+			assert.equal(readFileSync(join(agent.cwd, "notes/memo.md"), "utf8"), "原稿\n");
+		} finally {
+			agent.cleanup();
+		}
+	});
+
 	test("each agent turn becomes a change set that /undo can revert", async () => {
 		const agent = await createTestAgent({ files: { "notes/memo.md": "第一版\n" } });
 		try {

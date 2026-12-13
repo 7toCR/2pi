@@ -1,4 +1,4 @@
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { planWidget } from "../../ui/widgets.ts";
 
@@ -70,7 +70,7 @@ export function registerPlanTool(pi: ExtensionAPI, display: PlanDisplay = {}): v
 			plan: Type.Array(
 				Type.Object({
 					step: Type.String({ description: "步骤内容" }),
-					status: StringEnum(STATUSES, { description: "步骤状态" }),
+					status: Type.Enum(STATUSES, { type: "string", description: "步骤状态" }),
 				}),
 				{ description: "完整的步骤列表" },
 			),

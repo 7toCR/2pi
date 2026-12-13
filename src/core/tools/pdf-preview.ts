@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import { defineTool } from "@earendil-works/pi-coding-agent";
-import { Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import { slash as toPosix } from "../paths.ts";
 import { detectRenderer, parsePages, pdfPageCount, RENDERER_HELP, renderPages } from "../pdf.ts";
 import { readProjectFields } from "../project.ts";
@@ -19,7 +19,7 @@ export function defaultPdf(cwd: string): string | undefined {
 export const pdfPreviewTool = defineTool({
 	name: "pdf_preview",
 	label: "Preview PDF pages",
-	description: `Render PDF pages as images so you can see figures, tables, captions and page layout (overfull lines, floats far from their first mention, unreadable axis labels, empty pages). Default: the compiled manuscript (build/main.pdf) pages 1-3. At most ${MAX_PAGES} pages per call. Needs pdftoppm, mutool or Ghostscript, and a model that accepts images.`,
+	description: `Render PDF pages as images so you can see figures, tables, captions and page layout (overfull lines, floats far from their first mention, unreadable axis labels, empty pages). Default: the compiled manuscript (build/main.pdf) pages 1-3. At most ${MAX_PAGES} pages per call. Needs PyMuPDF, pdftoppm, mutool or Ghostscript, and a model that accepts images.`,
 	promptSnippet: "Render pages of the compiled PDF (or any PDF) as images for visual checks",
 	promptGuidelines: [
 		"Judge visual quality (figures, tables, layout) only for pages you rendered with pdf_preview and actually saw; for anything else say in 待核验事项 that it was not inspected.",

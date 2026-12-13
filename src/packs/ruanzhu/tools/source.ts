@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { slash } from "../../../core/paths.ts";
 import { clip, runPython } from "../../../core/python.ts";
@@ -17,7 +17,7 @@ export function registerSourceTool(pi: ExtensionAPI, skill: SkillKnowledge, stat
 			"软著源代码文档（source_code_docx.py）。stats：统计自研代码量（自动排除芯片厂商库、RTOS、协议栈、node_modules、带第三方版权或“自动生成”标记的文件并列出原因），写出 ruanzhu/out/源代码统计.json，即采集卡的源程序量。build：生成“前 30 页 + 后 30 页、每页不少于 50 行、页眉为软件全称与版本号”的源代码文档 DOCX（可照参考件 --like 排版、用 --sibling 避开同一申请人另一份软著的重复代码），同步更新统计 JSON，有 LibreOffice 时导出 PDF 逐页核对行数，并自动运行 source 检查。dry_run 只打印前后 30 页各收录哪些文件。源代码只读，脚本不会改动它。",
 		promptSnippet: "统计自研源程序量（stats），或生成前后各 30 页的源代码文档（build）",
 		parameters: Type.Object({
-			action: StringEnum(["stats", "build"] as const, { description: "stats 统计；build 生成源代码文档" }),
+			action: Type.Enum(["stats", "build"] as const, { type: "string", description: "stats 统计；build 生成源代码文档" }),
 			paths: Type.Optional(Type.Array(Type.String(), { description: "自研代码目录或文件（可多个）；默认取项目卡的“源代码”" })),
 			files_from: Type.Optional(Type.String({ description: "按此文件逐行列出的顺序收录（每行一个路径，# 开头为注释），覆盖自动选择" })),
 			first: Type.Optional(Type.String({ description: "放在最前面的入口文件" })),
@@ -31,7 +31,7 @@ export function registerSourceTool(pi: ExtensionAPI, skill: SkillKnowledge, stat
 			like: Type.Optional(Type.String({ description: "参考源代码文档 DOCX：照它的字体、行距、每页行数、行号排版；默认项目卡的参考源代码，传空字符串则不照参考件" })),
 			sibling: Type.Optional(Type.Array(Type.String(), { description: "同一申请人另一份软著的源代码文档：报告提交页的重合度；默认项目卡的“同申请人软著”" })),
 			lines_per_page: Type.Optional(Type.Number({ description: "每页行数，默认 50（--like 时取参考件）" })),
-			line_numbers: Type.Optional(StringEnum(["page", "continuous", "none"] as const, { description: "行号：每页重新编号（默认）、连续、不加" })),
+			line_numbers: Type.Optional(Type.Enum(["page", "continuous", "none"] as const, { type: "string", description: "行号：每页重新编号（默认）、连续、不加" })),
 			strip_comments: Type.Optional(Type.Boolean({ description: "去掉注释" })),
 			collapse_ws: Type.Optional(Type.Boolean({ description: "压缩行内对齐空格" })),
 			scrub: Type.Optional(Type.Boolean({ description: "删除含网址、邮箱、版权字样的整行注释（删除内容写入报告）" })),

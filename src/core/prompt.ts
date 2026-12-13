@@ -1,6 +1,11 @@
-import type { NormalizedBuildSystemPromptOptions } from "@earendil-works/pi-coding-agent";
+import type { BeforeAgentStartEvent, NormalizedBuildSystemPromptOptions } from "@earendil-works/pi-coding-agent";
 import type { Pack } from "../packs/types.ts";
 import { slash } from "./paths.ts";
+
+/** Extension-triggered turns also get checkpoints. Keep hidden message contents out of the UI and history. */
+export function turnLabel(event: BeforeAgentStartEvent): string {
+	return event.messageType === "user" ? event.prompt : `扩展消息 · ${event.message.customType}`;
+}
 
 /**
  * The layered system prompt. pi's coding preamble is replaced; pi's machinery (tool schemas,

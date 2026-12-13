@@ -225,8 +225,8 @@ export function createPaperPack(skillDir?: string): Pack {
 							group,
 							name: "PDF 预览",
 							status: "warn",
-							detail: "没有找到 pdftoppm、mutool 或 Ghostscript，模型看不到编译后的页面",
-							fix: "安装 poppler（TeX Live 自带 pdftoppm）、MuPDF 或 Ghostscript",
+							detail: "没有找到 PDF 渲染器，模型看不到编译后的页面",
+							fix: "安装 PyMuPDF、poppler（TeX Live 自带 pdftoppm）、MuPDF 或 Ghostscript",
 						},
 			] satisfies DoctorCheck[];
 		},

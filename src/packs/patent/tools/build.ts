@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { StringEnum, Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { env } from "../../../core/config.ts";
 import { exportWithWord, findSoffice, listPageImages, renderPdfPages } from "../../../core/office.ts";
@@ -56,7 +56,7 @@ export function registerBuildTool(pi: ExtensionAPI, skill: SkillKnowledge, state
 			out_dir: Type.Optional(Type.String({ description: "输出目录，默认 JSON 所在目录下的 out/" })),
 			name: Type.Optional(Type.String({ description: "文件名前缀，默认取 invention_name" })),
 			stages: Type.Optional(
-				Type.Array(StringEnum(STAGES), { description: "要执行的阶段，默认全部：drawings、docx、pdf" }),
+				Type.Array(Type.Enum(STAGES, { type: "string" }), { description: "要执行的阶段，默认全部：drawings、docx、pdf" }),
 			),
 			force: Type.Optional(Type.Boolean({ description: "检查有 ERROR 时仍然构建（仅用于审阅中间稿）" })),
 		}),

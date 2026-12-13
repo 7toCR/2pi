@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { defineTool } from "@earendil-works/pi-coding-agent";
-import { Type } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import {
 	addEntries,
 	EVIDENCE_CLASSES,
